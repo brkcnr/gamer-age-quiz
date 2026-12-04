@@ -1,36 +1,50 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# GamerAge.global
 
-## Getting Started
+Oynadığın oyunlardan yaşını tahmin eden, **global** oyun kültürüne odaklı 10 ekranlık interaktif test.
+(gamerbio.me/age-quiz mantığı, ama Japonya yerine dünya geneli oyun tarihi.)
 
-First, run the development server:
+- 1978 → 2026 arası **193 oyun**, tek tek ayrı kayıtlar (birleşik "FIFA 24/25" tarzı kart yok)
+- 3x3 grid, 10 ekran, adaptif oyun seçimi
+- TR / EN arayüz
+- Sonuç ekranı: tahmini yaş, doğum yılı, kuşak arketipi, gerçek yaş karşılaştırması, PNG paylaşım kartı
+
+## Geliştirme
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Statik build (GitHub Pages için)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run build   # çıktı: out/
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+`next.config.ts` içinde `output: "export"` açık; çıktı tamamen statiktir, sunucu gerekmez.
 
-## Learn More
+## GitHub Pages'e yayınlama
 
-To learn more about Next.js, take a look at the following resources:
+`.github/workflows/deploy.yml` hazır. Yapman gerekenler:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+1. GitHub'da yeni bir repo oluştur ve bu projeyi push'la:
+   ```bash
+   git remote add origin https://github.com/<kullanici>/<repo>.git
+   git branch -M main
+   git push -u origin main
+   ```
+2. Repo → **Settings → Pages → Build and deployment → Source: GitHub Actions** seç.
+3. `main` branch'ine her push'ta site otomatik yayınlanır.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Adresler:
 
-## Deploy on Vercel
+- `<kullanici>.github.io` reposu ise → `https://<kullanici>.github.io/`
+- Normal repo ise → `https://<kullanici>.github.io/<repo>/`
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Workflow, proje repolarında `basePath`'i otomatik ayarlar (`NEXT_PUBLIC_BASE_PATH`).
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Kapak görselleri
+
+Tüm kapaklar build zamanında doğrulanmış statik URL'lerdir (Wikipedia/Wikimedia + resmi mağaza ikonları).
+API anahtarı gerekmez, tarayıcıya gizli anahtar sızmaz. IGDB/Twitch anahtarı kullanmak istersen
+`src/data/games.ts` içindeki `coverUrl` alanlarını dolduran bir script ekleyip aynı şemayı koruyabilirsin.
