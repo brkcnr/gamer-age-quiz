@@ -1,50 +1,61 @@
-# GamerAge.global
+# Global Gamer Age Quiz
 
-Oynadığın oyunlardan yaşını tahmin eden, **global** oyun kültürüne odaklı 10 ekranlık interaktif test.
-(gamerbio.me/age-quiz mantığı, ama Japonya yerine dünya geneli oyun tarihi.)
+**Your games give away your age.** A 10-screen adaptive quiz that guesses your age from the global games you've played — from 1978 arcades to 2026 blockbusters.
 
-- 1978 → 2026 arası **193 oyun**, tek tek ayrı kayıtlar (birleşik "FIFA 24/25" tarzı kart yok)
-- 3x3 grid, 10 ekran, adaptif oyun seçimi
-- TR / EN arayüz
-- Sonuç ekranı: tahmini yaş, doğum yılı, kuşak arketipi, gerçek yaş karşılaştırması, PNG paylaşım kartı
+Built as a global alternative to region-locked (Japan-only) "game age" quizzes: the catalog is worldwide, with no region-specific titles.
 
-## Geliştirme
+- **193 individual games** (1978 → 2026), one game per card — no combined entries like "FIFA 24/25"
+- 3×3 grid, 10 screens, picks adapt the next round (era anchoring → narrowing → tie-breakers)
+- Turkish + English UI
+- Result screen: estimated age, birth year, age range, confidence, generation archetype, real-age comparison, and a downloadable PNG share card
+- Fully static (Next.js `output: "export"`), no backend or API keys required
+
+## Tech stack
+
+Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS · canvas-confetti
+
+## Local development
 
 ```bash
 npm install
 npm run dev
 ```
 
-## Statik build (GitHub Pages için)
+## Static build
 
 ```bash
-npm run build   # çıktı: out/
+npm run build   # outputs to out/
 ```
 
-`next.config.ts` içinde `output: "export"` açık; çıktı tamamen statiktir, sunucu gerekmez.
+## Deployment (GitHub Pages)
 
-## GitHub Pages'e yayınlama
+`.github/workflows/deploy.yml` builds and publishes the site on every push to `main`.
 
-`.github/workflows/deploy.yml` hazır. Yapman gerekenler:
+One-time setup:
 
-1. GitHub'da yeni bir repo oluştur ve bu projeyi push'la:
-   ```bash
-   git remote add origin https://github.com/<kullanici>/<repo>.git
-   git branch -M main
-   git push -u origin main
-   ```
-2. Repo → **Settings → Pages → Build and deployment → Source: GitHub Actions** seç.
-3. `main` branch'ine her push'ta site otomatik yayınlanır.
+1. **Settings → Pages → Build and deployment → Source: GitHub Actions**
+2. Push to `main` — the site is published automatically.
 
-Adresler:
+URLs:
 
-- `<kullanici>.github.io` reposu ise → `https://<kullanici>.github.io/`
-- Normal repo ise → `https://<kullanici>.github.io/<repo>/`
+- User/organization site (`<user>.github.io`) → `https://<user>.github.io/`
+- Project site → `https://<user>.github.io/<repo>/`
 
-Workflow, proje repolarında `basePath`'i otomatik ayarlar (`NEXT_PUBLIC_BASE_PATH`).
+The workflow sets `NEXT_PUBLIC_BASE_PATH` automatically for project sites.
 
-## Kapak görselleri
+## Cover art
 
-Tüm kapaklar build zamanında doğrulanmış statik URL'lerdir (Wikipedia/Wikimedia + resmi mağaza ikonları).
-API anahtarı gerekmez, tarayıcıya gizli anahtar sızmaz. IGDB/Twitch anahtarı kullanmak istersen
-`src/data/games.ts` içindeki `coverUrl` alanlarını dolduran bir script ekleyip aynı şemayı koruyabilirsin.
+Every cover is a statically verified URL (Wikipedia/Wikimedia box art plus official store icons), checked to return HTTP 200 at build time. No runtime API calls and no secrets in the browser. To swap in IGDB later, fill the `coverUrl` field in `src/data/games.ts` from a build-time script — the schema stays the same.
+
+## How the age engine works
+
+`src/lib/ageEngine.ts`:
+
+1. Round 1 shows anchor games spread across every era to detect the generation fast.
+2. Later rounds weight each picked game by how era-specific it is, giving extra weight to a player's earliest formative games (an older gamer still plays new releases; a teenager almost never played 1990s DOS classics).
+3. The estimate narrows each round, with boundary probes slightly older/younger than the current guess.
+4. The final age blends the weighted mean with the 25th percentile of picked games' peak years, then maps the result to a generation archetype.
+
+## License
+
+MIT
