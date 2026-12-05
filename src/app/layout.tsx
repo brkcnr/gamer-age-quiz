@@ -13,9 +13,28 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "GamerAge.global | Oynadığın Oyunlar Yaşını Ele Veriyor Mu?",
+  title: "GamerAge.global — Your Games Give Away Your Age",
   description:
-    "Atari salonlarından internet kafelere, PS1/PS2 klasiklerinden modern e-spor devlerine uzanan global oyunlarla gerçek oyuncu yaşını tahmin eden interaktif test.",
+    "A 10-screen adaptive quiz that guesses your age from 193 global games spanning 1978 arcades to 2026 blockbusters. Turkish & English.",
+  keywords: [
+    "gamer age quiz",
+    "video game age test",
+    "guess my age games",
+    "gaming generation",
+    "retro games quiz",
+  ],
+  openGraph: {
+    title: "GamerAge.global — Your Games Give Away Your Age",
+    description:
+      "Tap the games you've played across 10 adaptive screens and find out your gamer age and generation archetype.",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "GamerAge.global — Your Games Give Away Your Age",
+    description:
+      "A global game-history age quiz: 193 games from 1978 to 2026, 10 adaptive screens.",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
