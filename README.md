@@ -4,7 +4,7 @@
 
 Built as a global alternative to region-locked (Japan-only) "game age" quizzes: the catalog is worldwide, with no region-specific titles.
 
-- **193 individual games** (1978 → 2026), one game per card — no combined entries like "FIFA 24/25"
+- **193 individual games** (1978 → 2026), one game per card
 - 3×3 grid, 10 screens, picks adapt the next round (era anchoring → narrowing → tie-breakers)
 - Turkish + English UI
 - Result screen: estimated age, birth year, age range, confidence, generation archetype, real-age comparison, and a downloadable PNG share card
@@ -13,35 +13,6 @@ Built as a global alternative to region-locked (Japan-only) "game age" quizzes: 
 ## Tech stack
 
 Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS · canvas-confetti
-
-## Local development
-
-```bash
-npm install
-npm run dev
-```
-
-## Static build
-
-```bash
-npm run build   # outputs to out/
-```
-
-## Deployment (GitHub Pages)
-
-`.github/workflows/deploy.yml` builds and publishes the site on every push to `main`.
-
-One-time setup:
-
-1. **Settings → Pages → Build and deployment → Source: GitHub Actions**
-2. Push to `main` — the site is published automatically.
-
-URLs:
-
-- User/organization site (`<user>.github.io`) → `https://<user>.github.io/`
-- Project site → `https://<user>.github.io/<repo>/`
-
-The workflow sets `NEXT_PUBLIC_BASE_PATH` automatically for project sites.
 
 ## Cover art
 
