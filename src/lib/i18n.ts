@@ -2,14 +2,14 @@ export type Locale = 'tr' | 'en';
 
 export const TRANSLATIONS = {
   tr: {
-    badge: 'Kayıt yok · Yaklaşık 2 dk · Global Sürüm',
+    badge: 'Kayıt yok · Yaklaşık 2 dk · 193 Oyunluk Global Havuz',
     heroTitle1: 'Oynadığın oyunlar',
     heroTitle2: 'yaşını ele veriyor mu!?',
     heroSub:
       'Japonya odaklı testleri unutun. Atari salonlarından internet kafelere, PS1/PS2 klasiklerinden modern e-spor devlerine uzanan global oyunlarla gerçek oyuncu yaşını tahmin ediyoruz.',
     startBtn: 'Teste Başla',
     howToPlayTitle: 'Nasıl Oynanır?',
-    step1: 'Her ekranda 9 farklı global oyun göreceksin. Oynadıklarına dokun ve seç.',
+    step1: 'Her ekranda 9 farklı global oyun göreceksin. 193 oyunluk havuzdan her oyunda farklı bir 90\'lık deste dağıtılır.',
     step2: 'Eğer ekrandaki hiçbir oyunu oynamadıysan boş bırakıp sonraki ekrana geçebilirsin.',
     step3: 'Seçtiğin oyunlara göre bir sonraki ekran dinamik olarak şekillenir. Toplam 10 ekran var.',
     step4: 'Sonunda "Oyuncu Yaşını" ve kuşağını öğren! Gerçek yaşını girerek algoritmayı test et.',
@@ -73,14 +73,14 @@ export const TRANSLATIONS = {
     },
   },
   en: {
-    badge: 'No sign-up · About 2 min · Global Edition',
+    badge: 'No sign-up · About 2 min · 193-Game Global Pool',
     heroTitle1: 'Your games',
     heroTitle2: 'give away your age!?',
     heroSub:
       'Forget region-locked quizzes. From 80s arcades and 90s PC classics to 2000s LAN cafes, PS2 legends, and modern esports giants—we guess your real age from global gaming history.',
     startBtn: 'Start Quiz',
     howToPlayTitle: 'How to Play',
-    step1: "You'll see 9 global games at a time. Tap all the ones you've played.",
+    step1: "You'll see 9 global games at a time. Every run deals a different 90-game hand from a 193-game pool.",
     step2: "If you haven't played any on a screen, just move on without tapping.",
     step3: 'What comes next adapts dynamically to your picks. There are 10 screens in all.',
     step4: 'At the end you get your "Gamer Age" & generation archetype. Compare it with your real age!',

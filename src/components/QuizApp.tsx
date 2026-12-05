@@ -19,6 +19,7 @@ import {
 import { GameItem } from '../data/games';
 import {
   TOTAL_ROUNDS,
+  createSessionSeed,
   getNextRoundGames,
   calculateFinalGameAge,
   AgePredictionResult,
@@ -36,6 +37,7 @@ export function QuizApp() {
   const [currentRoundGames, setCurrentRoundGames] = useState<GameItem[]>([]);
   const [pickedIds, setPickedIds] = useState<Set<string>>(new Set());
   const [shownIds, setShownIds] = useState<Set<string>>(new Set());
+  const [sessionSeed, setSessionSeed] = useState<number>(1);
   const [howToPlayOpen, setHowToPlayOpen] = useState<boolean>(false);
 
   // Result state
@@ -51,11 +53,15 @@ export function QuizApp() {
   const handleStartQuiz = () => {
     const emptyPicked = new Set<string>();
     const emptyShown = new Set<string>();
-    const firstBatch = getNextRoundGames(0, emptyPicked, emptyShown);
+    // A fresh seed per playthrough means every run draws a different set of
+    // games out of the full 193-game pool, instead of the same 90 every time.
+    const seed = createSessionSeed();
+    const firstBatch = getNextRoundGames(0, emptyPicked, emptyShown, seed);
 
     const nextShown = new Set<string>();
     firstBatch.forEach((g) => nextShown.add(g.id));
 
+    setSessionSeed(seed);
     setPickedIds(emptyPicked);
     setShownIds(nextShown);
     setCurrentRoundGames(firstBatch);
@@ -105,7 +111,7 @@ export function QuizApp() {
       return;
     }
 
-    const nextBatch = getNextRoundGames(nextRound, pickedIds, shownIds);
+    const nextBatch = getNextRoundGames(nextRound, pickedIds, shownIds, sessionSeed);
     const updatedShown = new Set(shownIds);
     nextBatch.forEach((g) => updatedShown.add(g.id));
 

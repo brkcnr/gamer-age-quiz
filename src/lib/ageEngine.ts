@@ -1,4 +1,5 @@
-import { GLOBAL_GAMES, GameItem } from '../data/games';
+import { GLOBAL_GAMES } from '../data/games';
+import type { GameItem } from '../data/games';
 
 const CURRENT_YEAR = 2026;
 export const TOTAL_ROUNDS = 10;
@@ -18,6 +19,59 @@ export interface AgePredictionResult {
     label: string;
     percentage: number;
   }[];
+}
+
+/**
+ * Creates a random seed for one quiz session.
+ * A different seed means a different 90-game selection out of the 193-game pool.
+ */
+export function createSessionSeed(): number {
+  return Math.floor(Math.random() * 0x7fffffff);
+}
+
+/** Small deterministic PRNG so a single run stays reproducible but runs differ. */
+function mulberry32(seed: number) {
+  let a = seed >>> 0;
+  return function random() {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function shuffle<T>(items: T[], random: () => number): T[] {
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+/** Weighted random pick without replacement. */
+function weightedSample(items: { game: GameItem; score: number }[], count: number, random: () => number): GameItem[] {
+  const pool = [...items];
+  const picked: GameItem[] = [];
+
+  while (picked.length < count && pool.length > 0) {
+    const totalWeight = pool.reduce((acc, item) => acc + Math.pow(Math.max(item.score, 0.05), 2), 0);
+    let ticket = random() * totalWeight;
+    let index = pool.length - 1;
+
+    for (let i = 0; i < pool.length; i++) {
+      ticket -= Math.pow(Math.max(pool[i].score, 0.05), 2);
+      if (ticket <= 0) {
+        index = i;
+        break;
+      }
+    }
+
+    picked.push(pool[index].game);
+    pool.splice(index, 1);
+  }
+
+  return picked;
 }
 
 /**
@@ -53,7 +107,7 @@ export function estimateCurrentBirthYear(pickedIds: Set<string>, shownIds: Set<s
   sortedByAge.forEach((game, idx) => {
     // Give slightly higher weight to a person's earliest formative games!
     // Because an older gamer still plays Elden Ring or GTA 5,
-    // but a 16-year-old almost never played Red Alert 2, Midtown Madness 2, or Sensible Soccer.
+    // but a 16-year-old almost never played Red Alert 2, Sensible Soccer or Monkey Island.
     const formativeMultiplier = idx < Math.ceil(sortedByAge.length * 0.45) ? 1.55 : 0.85;
     const weight = game.specificity * formativeMultiplier;
 
@@ -75,39 +129,70 @@ export function estimateCurrentBirthYear(pickedIds: Set<string>, shownIds: Set<s
   };
 }
 
+const ERA_ORDER: GameItem['eraTag'][] = [
+  '80s',
+  '90s',
+  '00s-early',
+  '00s-late',
+  '10s-early',
+  '10s-late',
+  '20s',
+];
+
 /**
  * Selects 9 games for the next screen (roundIndex 0..9)
- * Round 0 & 1: Broad spectrum across all decades to detect the player's era quickly.
- * Round 2..6: Adaptive narrowing around the player's estimated birth year + boundary probes.
- * Round 7..9: High-specificity "tie-breaker" games within their generation.
+ * Round 0: broad, recognizable anchors — one per era — so the era is detected fast.
+ * Round 1..6: adaptive narrowing around the estimated birth year + boundary probes.
+ * Round 7..9: high-specificity "tie-breaker" games within their generation.
+ *
+ * `seed` makes each playthrough show a different selection out of the full pool.
  */
 export function getNextRoundGames(
   roundIndex: number,
   pickedIds: Set<string>,
-  shownIds: Set<string>
+  shownIds: Set<string>,
+  seed: number = 1
 ): GameItem[] {
   const available = GLOBAL_GAMES.filter((g) => !shownIds.has(g.id));
   if (available.length <= GAMES_PER_ROUND) {
-    return available;
+    return [...available].sort((a, b) => a.year - b.year);
   }
 
-  // Round 0: Broad anchor games spanning 1985 to 2023
+  const random = mulberry32((seed ^ Math.imul(roundIndex + 1, 0x9e3779b1)) >>> 0);
+
+  // ---------------------------------------------------------------
+  // Round 0: one recognizable game from every era + 2 random extras
+  // ---------------------------------------------------------------
   if (roundIndex === 0) {
-    const anchorIds = [
-      'super-mario-bros',
-      'doom-1993',
-      'age-of-empires-2',
-      'counter-strike-16',
-      'gta-san-andreas',
-      'cod-4-mw',
-      'minecraft',
-      'fortnite',
-      'valorant',
-    ];
-    const anchors = anchorIds
-      .map((id) => available.find((g) => g.id === id))
-      .filter((g): g is GameItem => Boolean(g));
-    if (anchors.length === GAMES_PER_ROUND) return anchors;
+    const selected: GameItem[] = [];
+    const usedIds = new Set<string>();
+
+    for (const era of shuffle(ERA_ORDER, random)) {
+      if (selected.length >= GAMES_PER_ROUND) break;
+      const eraPool = available.filter((g) => g.eraTag === era && !usedIds.has(g.id));
+      if (eraPool.length === 0) continue;
+
+      // Prefer widely-known games (lower specificity = broad appeal) for the first screen
+      const recognizable = eraPool.filter((g) => g.specificity <= 2.2);
+      const pool = recognizable.length > 0 ? recognizable : eraPool;
+      const game = pool[Math.floor(random() * pool.length)];
+
+      selected.push(game);
+      usedIds.add(game.id);
+    }
+
+    // Fill any remaining slots with random picks across the whole pool
+    const rest = shuffle(
+      available.filter((g) => !usedIds.has(g.id)),
+      random
+    );
+    for (const game of rest) {
+      if (selected.length >= GAMES_PER_ROUND) break;
+      selected.push(game);
+      usedIds.add(game.id);
+    }
+
+    return selected.sort((a, b) => a.year - b.year);
   }
 
   const { birthYear, spread } = estimateCurrentBirthYear(pickedIds, shownIds);
@@ -123,8 +208,8 @@ export function getNextRoundGames(
     const proximityScore = Math.exp(-(distance * distance) / (2 * windowWidth * windowWidth));
     // Specificity bonus increases in later rounds
     const specificityBonus = game.specificity * (0.4 + roundProgress * 0.6);
-    // Small deterministic-like jitter for variety
-    const jitter = (Math.sin(game.year * 17 + roundIndex * 31) + 1) * 0.08;
+    // Seeded jitter keeps repeated runs fresh without hurting accuracy
+    const jitter = random() * 0.7;
 
     return {
       game,
@@ -135,37 +220,48 @@ export function getNextRoundGames(
 
   scored.sort((a, b) => b.score - a.score);
 
-  // Pick top 7 closest/most informative games, plus 2 boundary probe games (1 slightly older, 1 slightly younger)
   const selected: GameItem[] = [];
   const usedIds = new Set<string>();
 
-  for (const item of scored) {
-    if (selected.length >= 7) break;
-    selected.push(item.game);
-    usedIds.add(item.game.id);
+  // 7 games sampled from a wider band of good candidates, so two playthroughs
+  // with similar picks still surface a noticeably different set of games.
+  const candidatePool = scored.slice(0, 36);
+  for (const game of weightedSample(candidatePool, 7, random)) {
+    if (selected.length >= GAMES_PER_ROUND) break;
+    if (usedIds.has(game.id)) continue;
+    selected.push(game);
+    usedIds.add(game.id);
   }
 
-  // Probe 1: slightly older than current estimate (to test if they are older than we think)
-  const olderProbe = available
-    .filter((g) => !usedIds.has(g.id) && g.peakBirthYear < birthYear - 2)
-    .sort((a, b) => Math.abs(a.peakBirthYear - (birthYear - 5)) - Math.abs(b.peakBirthYear - (birthYear - 5)))[0];
+  // Probe 1: slightly older than the current estimate (are they older than we think?)
+  const olderTarget = birthYear - (4 + Math.floor(random() * 4));
+  const olderProbe = shuffle(
+    available.filter((g) => !usedIds.has(g.id) && g.peakBirthYear < birthYear - 2),
+    random
+  ).sort(
+    (a, b) => Math.abs(a.peakBirthYear - olderTarget) - Math.abs(b.peakBirthYear - olderTarget)
+  )[0];
 
   if (olderProbe && selected.length < GAMES_PER_ROUND) {
     selected.push(olderProbe);
     usedIds.add(olderProbe.id);
   }
 
-  // Probe 2: slightly younger than current estimate
-  const youngerProbe = available
-    .filter((g) => !usedIds.has(g.id) && g.peakBirthYear > birthYear + 2)
-    .sort((a, b) => Math.abs(a.peakBirthYear - (birthYear + 5)) - Math.abs(b.peakBirthYear - (birthYear + 5)))[0];
+  // Probe 2: slightly younger than the current estimate
+  const youngerTarget = birthYear + (4 + Math.floor(random() * 4));
+  const youngerProbe = shuffle(
+    available.filter((g) => !usedIds.has(g.id) && g.peakBirthYear > birthYear + 2),
+    random
+  ).sort(
+    (a, b) => Math.abs(a.peakBirthYear - youngerTarget) - Math.abs(b.peakBirthYear - youngerTarget)
+  )[0];
 
   if (youngerProbe && selected.length < GAMES_PER_ROUND) {
     selected.push(youngerProbe);
     usedIds.add(youngerProbe.id);
   }
 
-  // Fill remaining slots if needed
+  // Fill remaining slots from the remaining candidate pool
   for (const item of scored) {
     if (selected.length >= GAMES_PER_ROUND) break;
     if (!usedIds.has(item.game.id)) {
@@ -174,7 +270,18 @@ export function getNextRoundGames(
     }
   }
 
-  // Sort the 9 cards nicely by release year or mixed so it doesn't look biased
+  // Final safety fill from anything left, so a screen never shows fewer than 9 cards
+  if (selected.length < GAMES_PER_ROUND) {
+    for (const game of shuffle(available, random)) {
+      if (selected.length >= GAMES_PER_ROUND) break;
+      if (!usedIds.has(game.id)) {
+        selected.push(game);
+        usedIds.add(game.id);
+      }
+    }
+  }
+
+  // Sort the 9 cards by release year so the grid feels chronological
   return selected.sort((a, b) => a.year - b.year);
 }
 
