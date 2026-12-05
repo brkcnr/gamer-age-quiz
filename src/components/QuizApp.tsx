@@ -3,7 +3,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import confetti from 'canvas-confetti';
 import {
-  Gamepad2,
   Sparkles,
   ArrowRight,
   RotateCcw,
@@ -26,6 +25,7 @@ import {
 } from '../lib/ageEngine';
 import { Locale, TRANSLATIONS } from '../lib/i18n';
 import { GameCard } from './GameCard';
+import { BrandMark } from './BrandMark';
 import { generateShareCardDataUrl } from '../lib/shareCanvas';
 
 type QuizStage = 'intro' | 'playing' | 'result';
@@ -199,9 +199,7 @@ export function QuizApp() {
             onClick={() => setStage('intro')}
             className="flex items-center gap-2.5 text-left group cursor-pointer"
           >
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 group-hover:bg-emerald-500 group-hover:text-zinc-950 transition-colors">
-              <Gamepad2 className="h-5 w-5" />
-            </div>
+            <BrandMark className="h-9 w-9 shrink-0 shadow-[0_0_22px_-6px_rgba(16,185,129,0.65)] transition-transform duration-200 group-hover:-rotate-6 group-hover:scale-105" />
             <div>
               <span className="font-bold tracking-tight text-white text-sm sm:text-base">
                 GamerAge<span className="text-emerald-400">.global</span>
